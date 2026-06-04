@@ -35,7 +35,7 @@ I2CDeviceManager::I2CDeviceManager(void)
             businfo[i].sw_handle.sda = i2c_bus_desc[i].sda;
             businfo[i].sw_handle.scl = i2c_bus_desc[i].scl;
             //TODO make modular
-            businfo[i].sw_handle.speed = I2C_SPEED_FAST;
+            businfo[i].sw_handle.speed = I2C_SPEED_NORMAL;
             businfo[i].soft = true;
             i2c_init(&(businfo[i].sw_handle));
         } else {
@@ -52,8 +52,7 @@ I2CDeviceManager::I2CDeviceManager(void)
             businfo[i].bus_clock = i2c_bus_desc[i].speed;
             businfo[i].soft = false;
             i2c_param_config(p, &i2c_bus_config);
-            i2c_driver_install(p, I2C_MODE_MASTER, 0, 0, ESP_INTR_FLAG_IRAM);
-            i2c_filter_enable(p, 7);
+            i2c_driver_install(p, I2C_MODE_MASTER, 0, 0, 0);
         }
     }
 }

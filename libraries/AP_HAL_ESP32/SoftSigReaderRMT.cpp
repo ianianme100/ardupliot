@@ -46,7 +46,7 @@ void SoftSigReaderRMT::init()
     //periph_module_reset(PERIPH_RMT_MODULE);
 
 
-    rmt_config_t config;
+    rmt_config_t config = {};
     config.rmt_mode = RMT_MODE_RX;
     config.channel = RMT_CHANNEL_0;
 
@@ -61,6 +61,11 @@ void SoftSigReaderRMT::init()
     config.rx_config.filter_en = true;
     config.rx_config.filter_ticks_thresh = 100;
     config.rx_config.idle_threshold = PPM_IMEOUT_US * (RMT_TICK_US);
+    // ESP32-S3 RMT v5.x always programs carrier ticks; provide valid values
+    // even though we are not using carrier demodulation (rm_carrier = false)
+    config.rx_config.rm_carrier = false;
+    config.rx_config.carrier_freq_hz = 38000;
+    config.rx_config.carrier_duty_percent = 50;
 
     rmt_config(&config);
     rmt_driver_install(config.channel, 1000, 0);

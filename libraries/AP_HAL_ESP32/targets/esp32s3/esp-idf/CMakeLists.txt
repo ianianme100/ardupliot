@@ -20,8 +20,6 @@ idf_build_process(esp32s3
                nvs_flash
                esptool_py
                app_update
-               esp_adc
-               esp_driver_mcpwm
                driver
                lwip
                esp_wifi
@@ -107,8 +105,6 @@ target_link_libraries(${elf_file}
                 idf::nvs_flash
                 idf::spi_flash
                 idf::app_update
-                idf::esp_adc
-                idf::esp_driver_mcpwm
                 idf::driver
                 idf::lwip
                 idf::esp_wifi

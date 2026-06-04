@@ -105,13 +105,47 @@ class clean_sdkconfig(Task.Task):
             # waf needs the output to exist after the task, so touch it
             open(out.abspath(), "w").close()
 
+def _find_idf_python(env):
+    """Return the Python interpreter that has ESP-IDF tools (kconfgen etc.)"""
+    # Prefer the IDF virtual-env Python; detect it from the environment or
+    # derive it from IDF_TOOLS_PATH / IDF_PATH heuristics.
+    idf_python_env = os.environ.get('IDF_PYTHON_ENV_PATH', '')
+    if idf_python_env:
+        candidate = os.path.join(idf_python_env, 'bin', 'python')
+        if os.path.isfile(candidate):
+            return candidate
+
+    # Try to find the IDF venv under ~/.espressif/python_env that contains kconfgen
+    tools_path = os.environ.get('IDF_TOOLS_PATH',
+                                os.path.join(os.path.expanduser('~'), '.espressif'))
+    env_base = os.path.join(tools_path, 'python_env')
+    if os.path.isdir(env_base):
+        for name in sorted(os.listdir(env_base), reverse=True):
+            candidate = os.path.join(env_base, name, 'bin', 'python')
+            if os.path.isfile(candidate):
+                result = subprocess.run(
+                    [candidate, '-m', 'kconfgen', '--help'],
+                    capture_output=True)
+                if result.returncode in (0, 2):  # 2 = missing required args, still found
+                    return candidate
+    return None
+
+
 def pre_build(self):
     """Configure esp-idf as lib target"""
     lib_vars = OrderedDict()
+    lib_vars['CMAKE_POLICY_VERSION_MINIMUM'] = '3.5'
     lib_vars['ARDUPILOT_CMD'] = self.cmd
     lib_vars['WAF_BUILD_TARGET'] = self.targets
     lib_vars['ARDUPILOT_LIB'] = self.bldnode.find_or_declare('lib/').abspath()
     lib_vars['ARDUPILOT_BIN'] = self.bldnode.find_or_declare('lib/bin').abspath()
+
+    idf_python = _find_idf_python(self.env)
+    if idf_python:
+        lib_vars['PYTHON'] = idf_python
+    else:
+        Logs.warn('esp32: could not find IDF Python venv; cmake may use wrong Python')
+
     target = self.env.ESP32_TARGET
     esp_idf = self.cmake(
             name='esp-idf',

@@ -1,0 +1,63 @@
+define HAL_ESP32_BOARD_NAME "esp32s3empty"
+
+# -----IMU-----
+# MPU6050 (Invensense 家族), I2C bus 0, 位址 0x68
+define HAL_INS_DEFAULT HAL_INS_NONE
+IMU Invensense I2C:0:0x68 ROTATION_YAW_270
+
+# -----BARO-----
+# BMP388, SDO 浮接 → 位址 0x77
+define HAL_BARO_ALLOW_INIT_NO_BARO 1
+BARO BMP388 I2C:0:0x77
+
+# -----COMPASS-----
+define AP_COMPASS_ENABLE_DEFAULT 0
+define ALLOW_ARM_NO_COMPASS
+
+# -----I2C BUS-----
+#             Port       SDA          SCL          SPEED    INTERNAL SOFT
+ESP32_I2CBUS  I2C_NUM_0  GPIO_NUM_8   GPIO_NUM_9   100*KHZ  true     false
+
+# -----RCOUT（四軸 QUAD X 馬達）-----
+# CH1 = 右前 Front-Right  (CW)
+# CH2 = 左後 Rear-Left    (CW)
+# CH3 = 左前 Front-Left   (CCW)
+# CH4 = 右後 Rear-Right   (CCW)
+ESP32_RCOUT GPIO_NUM_41
+ESP32_RCOUT GPIO_NUM_39
+ESP32_RCOUT GPIO_NUM_38
+ESP32_RCOUT GPIO_NUM_40
+
+# -----RC 輸入-----
+# RMT pin needed for compilation (HAL_ESP32_RCIN not defined = pulse reader disabled)
+define HAL_ESP32_RMT_RX_PIN_NUMBER GPIO_NUM_15
+
+# -----UART-----
+# SERIAL0 (UART0) → GPIO43/44 → CH343 USB 晶片 → COM13 → Mission Planner
+# SERIAL1 (UART1) → GPIO17/18 → 備用
+#             PORT        RXPIN        TXPIN
+ESP32_SERIAL  UART_NUM_0  GPIO_NUM_44  GPIO_NUM_43
+ESP32_SERIAL  UART_NUM_1  GPIO_NUM_17  GPIO_NUM_18
+
+# -----WiFi（備用，可透過 UDP 連 Mission Planner）-----
+# 2=UDP, 1=TCP；UDP 時 Mission Planner 以 UDPCL 連到 192.168.4.1:14550
+define HAL_ESP32_WIFI 2
+define WIFI_SSID "ardupilot123"
+define WIFI_PWD "ardupilot123"
+
+# -----LOGGING-----
+define HAL_LOGGING_FILESYSTEM_ENABLED 0
+define HAL_LOGGING_DATAFLASH_ENABLED 0
+define HAL_LOGGING_MAVLINK_ENABLED 0
+define HAL_LOGGING_BACKENDS_DEFAULT 0
+define LOGGER_MAVLINK_SUPPORT 1
+
+# -----其他-----
+define AP_AIRSPEED_ENABLED 0
+define AP_FILESYSTEM_ESP32_ENABLED 0
+define AP_SCRIPTING_ENABLED 0
+# HAL_USE_EMPTY_STORAGE - using real flash storage (0x320000, 256K)
+
+# 只保留四軸框架，節省 DRAM
+define AP_MOTORS_FRAME_DEFAULT_ENABLED 0
+define AP_MOTORS_FRAME_QUAD_ENABLED 1

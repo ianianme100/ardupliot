@@ -210,7 +210,8 @@ void RCOutput::set_freq(uint32_t chmask, uint16_t freq_hz)
     for (auto &group : pwm_group_list) {
         if ((group.ch_mask & chmask) != 0) { // group has channels to set?
             group.rc_frequency = freq_hz; // set frequency and corresponding period
-            ESP_ERROR_CHECK(mcpwm_timer_set_period(group.h_timer, constrain_freq(group)));
+            // mcpwm_timer_set_period() added in IDF v5.2+; recreate timer with new period
+            set_group_mode(group);
 
             // disallow changing frequency of this group if it is greater than the default
             if (group.rc_frequency > SERVO_DEFAULT_FREQ_HZ || group.current_mode > MODE_PWM_NORMAL) {

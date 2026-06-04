@@ -215,7 +215,8 @@ bool AP_RCProtocol_CRSF::check_frame(uint32_t timestamp_us)
         return true;
     }
 
-    if (_frame.device_address != AP_CRSF_Protocol::CRSF_ADDRESS_FLIGHT_CONTROLLER) {
+    if (_frame.device_address != AP_CRSF_Protocol::CRSF_ADDRESS_FLIGHT_CONTROLLER &&
+        _frame.device_address != AP_CRSF_Protocol::CRSF_ADDRESS_CRSF_TRANSMITTER) {
         return false;
     }
 
@@ -411,6 +412,18 @@ bool AP_RCProtocol_CRSF::decode_crsf_packet()
             _crsf_v3_active = false;
             rc_active = !_uart; // only accept RC data if we are not in standalone mode
             break;
+        case 0xDC: {
+            // ELRS 3.x format (sync=0xEE): no type byte, channels are 2-byte LE µs values
+            // _frame.type is actually CH1_LSB; channel data starts at &_frame.type
+            const uint8_t* data = (const uint8_t*)&_frame.type;
+            const uint8_t num_ch = MIN((_frame.length - 1U) / 2U, (uint8_t)CRSF_MAX_CHANNELS);
+            for (uint8_t i = 0; i < num_ch; i++) {
+                _channels[i] = data[i * 2U] | (uint16_t(data[i * 2U + 1U]) << 8U);
+            }
+            _crsf_v3_active = false;
+            rc_active = !_uart;
+            break;
+        }
         case AP_CRSF_Protocol::CRSF_FRAMETYPE_LINK_STATISTICS:
             process_link_stats_frame((uint8_t*)&_frame.payload);
             break;
